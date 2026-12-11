@@ -19,7 +19,6 @@ const STATUS_BADGE = {
 export function ApprovalCenterPanel() {
   const [approvals, setApprovals] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
-  const [token, setToken] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -48,11 +47,7 @@ export function ApprovalCenterPanel() {
   async function handleDecision(approvalId, decision) {
     setError(null);
     try {
-      await decideApproval(
-        approvalId,
-        { decision, notes: notes || null, auto_resume: true },
-        token.trim()
-      );
+      await decideApproval(approvalId, { decision, notes: notes || null, auto_resume: true });
       setNotes("");
       await refresh();
     } catch (err) {
@@ -72,13 +67,13 @@ export function ApprovalCenterPanel() {
               Human-in-the-loop gate bound to exact payload hash, recipients, and requirement version.
             </p>
           </div>
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="Placement Officer JWT Bearer Token"
-            className="w-72 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500"
-          />
+          <button
+            type="button"
+            onClick={refresh}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+          >
+            Refresh Queue
+          </button>
         </div>
 
         {error && (

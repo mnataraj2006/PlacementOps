@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Download, Play, RefreshCw } from "lucide-react";
 import {
+  downloadEligibilityCsv,
   evaluateDrive,
   getDriveEligibilityResults,
-  getEligibilityCsvUrl,
   listDrives,
 } from "../lib/api";
 
@@ -94,13 +94,14 @@ export function EligibilityPanel() {
               Evaluate / Re-evaluate
             </button>
             {selectedDriveId && (
-              <a
-                href={getEligibilityCsvUrl(selectedDriveId)}
+              <button
+                type="button"
+                onClick={() => downloadEligibilityCsv(selectedDriveId).catch((e) => setError(e.message))}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export CSV
-              </a>
+              </button>
             )}
           </div>
         </div>

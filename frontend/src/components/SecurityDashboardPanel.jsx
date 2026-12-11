@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fetchSecurityEvents, verifyAuditChainApi } from "../lib/api";
 
 export function SecurityDashboardPanel() {
-  const [token, setToken] = useState("");
   const [events, setEvents] = useState(null);
   const [chainStatus, setChainStatus] = useState(null);
   const [error, setError] = useState(null);
@@ -14,8 +13,8 @@ export function SecurityDashboardPanel() {
     setError(null);
     try {
       const [ev, ch] = await Promise.all([
-        fetchSecurityEvents(token.trim()),
-        verifyAuditChainApi(token.trim()),
+        fetchSecurityEvents(),
+        verifyAuditChainApi(),
       ]);
       setEvents(ev);
       setChainStatus(ch);
@@ -25,6 +24,10 @@ export function SecurityDashboardPanel() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    loadSecurityData();
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -38,24 +41,15 @@ export function SecurityDashboardPanel() {
               Inspect blocked tool calls, policy violations, and SHA-256 audit chain integrity.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="Officer / Auditor JWT"
-              className="w-60 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
-            />
-            <button
-              type="button"
-              onClick={loadSecurityData}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Load Security Events
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={loadSecurityData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh Security Events
+          </button>
         </div>
 
         {error && (

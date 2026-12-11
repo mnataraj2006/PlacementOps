@@ -8,8 +8,7 @@ import {
   upsertMemory,
 } from "../lib/api";
 
-export function MemoryAndJobsPanel() {
-  const [token, setToken] = useState("");
+export function MemoryAndJobsPanel({ view = "both" }) {
   const [memories, setMemories] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [memKey, setMemKey] = useState("default_email_template");
@@ -29,29 +28,25 @@ export function MemoryAndJobsPanel() {
   }, []);
 
   const loadMemories = useCallback(async () => {
-    if (!token.trim()) return;
     setError(null);
     try {
-      setMemories(await listMemories(token.trim()));
+      setMemories(await listMemories());
     } catch (err) {
       setError(err.message);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    loadJobs();
-  }, [loadJobs]);
+    if (view === "both" || view === "jobs") loadJobs();
+    if (view === "both" || view === "memory") loadMemories();
+  }, [view, loadJobs, loadMemories]);
 
   async function handleSaveMemory(e) {
     e.preventDefault();
     setError(null);
     try {
       const parsed = JSON.parse(memJson);
-      await upsertMemory(
-        memKey.trim(),
-        { memory_type: memType, content: parsed },
-        token.trim()
-      );
+      await upsertMemory(memKey.trim(), { memory_type: memType, content: parsed });
       await loadMemories();
     } catch (err) {
       setError(err.message);
@@ -61,7 +56,7 @@ export function MemoryAndJobsPanel() {
   async function handleDelete(key) {
     setError(null);
     try {
-      await deleteMemory(key, token.trim());
+      await deleteMemory(key);
       await loadMemories();
     } catch (err) {
       setError(err.message);
@@ -81,10 +76,11 @@ export function MemoryAndJobsPanel() {
 
   return (
     <div className="space-y-6">
+      {(view === "both" || view === "memory") && (
       <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Brain className="h-5 w-5 text-indigo-400" />
+            <Brain className="h-5 w-5 text-blue-400" />
             <div>
               <h2 className="text-lg font-semibold text-white">
                 Scoped Long-Term Agent Memory
@@ -94,22 +90,13 @@ export function MemoryAndJobsPanel() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="Officer / Coordinator JWT"
-              className="w-60 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
-            />
-            <button
-              type="button"
-              onClick={loadMemories}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-            >
-              Load Preferences
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={loadMemories}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+          >
+            Refresh Preferences
+          </button>
         </div>
 
         {error && (
@@ -180,7 +167,9 @@ export function MemoryAndJobsPanel() {
           </div>
         )}
       </section>
+      )}
 
+      {(view === "both" || view === "jobs") && (
       <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -233,6 +222,7 @@ export function MemoryAndJobsPanel() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

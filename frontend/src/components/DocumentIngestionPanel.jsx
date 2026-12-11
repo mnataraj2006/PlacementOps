@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Mail, Upload, Inbox, Loader2 } from "lucide-react";
+import { Bot, Mail, Upload, Inbox, Loader2 } from "lucide-react";
 import {
   ingestFromGmail,
   ingestPastedEmail,
   ingestPdfDocument,
+  startAgentRun,
 } from "../lib/api";
 import { ExtractionReviewCard } from "./ExtractionReviewCard";
 
-export function DocumentIngestionPanel() {
+export function DocumentIngestionPanel({ onRunStarted }) {
   const [mode, setMode] = useState("paste");
   const [subject, setSubject] = useState("");
   const [sender, setSender] = useState("");
@@ -154,7 +155,35 @@ export function DocumentIngestionPanel() {
         </form>
       </section>
 
-      <ExtractionReviewCard doc={result} />
+      {result && (
+        <div className="space-y-4">
+          {onRunStarted && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const company = result.extracted_data?.company_name || "Recruitment Drive";
+                    const run = await startAgentRun({
+                      goal: `Process recruitment drive for ${company}`,
+                      document_id: result.id,
+                      max_steps: 20,
+                    });
+                    onRunStarted(run.run_uuid);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Failed to start agent.");
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white"
+              >
+                <Bot className="h-4 w-4" />
+                Start Autonomous Agent Run
+              </button>
+            </div>
+          )}
+          <ExtractionReviewCard doc={result} />
+        </div>
+      )}
     </div>
   );
 }
