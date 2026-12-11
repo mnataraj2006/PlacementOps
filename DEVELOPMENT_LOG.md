@@ -39,3 +39,13 @@
 - **Verification Results:**
   - `pytest -v`: `13 passed, 1 skipped` (`test_real_gemini_extraction` skipped because `GEMINI_API_KEY` is not set in `.env`).
   - `npm run build` (`frontend/`): Built cleanly in 8.61s.
+
+## Phase 4: Core Autonomous Agent Engine
+- **Date:** 2026-12-11
+- **Implemented:**
+  - `WorkflowState` lifecycle enum (`PENDING`, `PLANNING`, `RUNNING`, `WAITING_FOR_CLARIFICATION`, `WAITING_FOR_APPROVAL`, `RETRYING`, `PARTIALLY_COMPLETED`, `COMPLETED`, `FAILED`, `CANCELLED`).
+  - Allowlisted `ToolRegistry` with strict Pydantic `extra="forbid"` schemas, timeout enforcement, dependency ordering, and code-enforced human-approval gating for all 12 typed tools (`extract_recruitment_details`, `validate_recruitment_details`, `search_student_database`, `evaluate_student_eligibility`, `generate_notification_drafts`, `request_human_approval`, `send_approved_email`, `update_google_sheet`, `create_calendar_event`, `schedule_deadline_reminder`, `verify_execution`, `generate_execution_report`).
+  - Bounded Plan-Act-Observe-Evaluate `AgentEngine` with persistent `AgentRun`/`AgentTask` state, replanning on `RecoverableToolError`, maximum step budget enforcement, and `ToolExecutionLog` traces (`justification`, `retry_count`, `duration_ms`, sanitized payloads) + Alembic migration `399607378350`.
+  - Run inspection & control APIs (`/api/v1/agent/runs`, `/runs/{run_uuid}`, `/approve`, `/resume`, `/cancel`).
+- **Verification Results:**
+  - `pytest -v`: `19 passed, 1 skipped in 18.43s` (all 6 agent integration tests passed: full execution + approval/resume, recoverable failure replanning, approval pause, simulated process restart resume, unauthorized/unapproved tool rejection, and max step limit enforcement; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
