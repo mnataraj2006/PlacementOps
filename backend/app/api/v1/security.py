@@ -1,5 +1,8 @@
 """Security event dashboard and tamper-evident audit chain verification endpoints."""
 
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -68,3 +71,15 @@ def verify_audit_integrity(
 ) -> dict:
     """Verify the tamper-evident SHA-256 hash chain across audit_logs."""
     return verify_audit_chain(db)
+
+
+@router.get("/benchmark")
+def get_benchmark_results(
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.AUDITOR)),
+) -> dict:
+    """Return actual measured benchmark results exported by scripts/run_benchmark.py."""
+    report_path = Path(__file__).resolve().parents[3] / "reports" / "benchmark_results.json"
+    if not report_path.exists():
+        return {"available": False, "message": "Run backend/scripts/run_benchmark.py to generate."}
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    return {"available": True, **data}

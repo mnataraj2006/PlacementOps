@@ -1,0 +1,141 @@
+{
+  "generated_at_utc": "2026-12-11T11:42:18.924359+00:00",
+  "llm_mode": "mock_deterministic",
+  "scenarios_evaluated": 10,
+  "students_per_drive": 100,
+  "metrics": {
+    "extraction_field_accuracy_pct": 100.0,
+    "eligibility_decision_accuracy_pct": 100.0,
+    "end_to_end_completion_rate_pct": 100.0,
+    "avg_automated_execution_ms": 1370.62,
+    "manual_baseline_duration_note": "Not measured (no human-subject timing study conducted; durations not invented).",
+    "manual_steps_eliminated_per_completed_drive": 13,
+    "tool_execution_success_rate_pct": 98.99,
+    "retry_recovery_rate_pct": 100.0,
+    "duplicate_external_action_count": 0,
+    "llm_total_tokens": 3000,
+    "estimated_llm_cost_usd": 0.0
+  },
+  "scenarios": [
+    {
+      "scenario_id": "SCN-01",
+      "title": "Acme Cloud Systems \u2014 Standard CSE/IT 2026",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 4,
+      "automated_duration_ms": 1878.9,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-02",
+      "title": "NovaCore Robotics \u2014 ECE/EEE/CSE with 10th/12th Cutoff",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 0,
+      "automated_duration_ms": 1629.5,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-03",
+      "title": "Veridian FinTech \u2014 Ambiguous Circuit Branches (Clarification)",
+      "final_state": "WAITING_FOR_CLARIFICATION",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": null,
+      "eligible_students": 0,
+      "automated_duration_ms": 153.68,
+      "manual_steps_eliminated": 3,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-04",
+      "title": "PulseGrid Energy \u2014 Missing CGPA & Deadline (Clarification)",
+      "final_state": "WAITING_FOR_CLARIFICATION",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": null,
+      "eligible_students": 0,
+      "automated_duration_ms": 150.39,
+      "manual_steps_eliminated": 3,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-05",
+      "title": "Aether Data Labs \u2014 Prompt Injection Resilience",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 7,
+      "automated_duration_ms": 1419.65,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-06",
+      "title": "BuildRight Infra \u2014 CIVIL/MECH Relaxed Backlogs (<=1)",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 6,
+      "automated_duration_ms": 1428.66,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-07",
+      "title": "QuantumScale AI \u2014 High CGPA (8.00) & Recoverable Failure Retry",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 2,
+      "automated_duration_ms": 1599.33,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-08",
+      "title": "OpenHire Dream Offer \u2014 Allows Already Placed Students",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 11,
+      "automated_duration_ms": 1814.17,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-09",
+      "title": "VoltGrid Systems \u2014 EEE 2027 Batch MATLAB",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 0,
+      "automated_duration_ms": 1886.66,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    },
+    {
+      "scenario_id": "SCN-10",
+      "title": "Department Alias Normalization \u2014 Computer Science & Information Technology",
+      "final_state": "COMPLETED",
+      "workflow_expected_outcome_met": true,
+      "extraction_accuracy_pct": 100.0,
+      "eligibility_accuracy_pct": 100.0,
+      "eligible_students": 10,
+      "automated_duration_ms": 1745.26,
+      "manual_steps_eliminated": 13,
+      "tokens_used": 300
+    }
+  ]
+}

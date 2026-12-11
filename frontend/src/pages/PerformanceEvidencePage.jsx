@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BarChart3, RefreshCw, ShieldCheck } from "lucide-react";
 import {
+  fetchBenchmarkResults,
   fetchStudentStats,
   listAgentRuns,
   listIngestedDocuments,
@@ -12,6 +13,7 @@ export function PerformanceEvidencePage() {
   const [docs, setDocs] = useState([]);
   const [studentStats, setStudentStats] = useState(null);
   const [auditChain, setAuditChain] = useState(null);
+  const [benchmark, setBenchmark] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -19,16 +21,18 @@ export function PerformanceEvidencePage() {
     setLoading(true);
     setError(null);
     try {
-      const [r, d, st, au] = await Promise.all([
+      const [r, d, st, au, bm] = await Promise.all([
         listAgentRuns(100),
         listIngestedDocuments(50),
         fetchStudentStats(),
         verifyAuditChainApi().catch(() => null),
+        fetchBenchmarkResults().catch(() => null),
       ]);
       setRuns(r);
       setDocs(d.items || []);
       setStudentStats(st);
       setAuditChain(au);
+      setBenchmark(bm);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -128,6 +132,40 @@ export function PerformanceEvidencePage() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {benchmark?.available && (
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-blue-300 uppercase">
+                Measured 10-Scenario Benchmark Evidence ({benchmark.llm_mode})
+              </h3>
+              <span className="text-[11px] text-slate-400">
+                Manual Steps Eliminated / Drive: {benchmark.metrics?.manual_steps_eliminated_per_completed_drive}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="rounded border border-slate-800 bg-slate-900 p-2.5">
+                <p className="text-slate-400">Extraction Accuracy</p>
+                <p className="font-semibold text-emerald-300">{benchmark.metrics?.extraction_field_accuracy_pct}%</p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900 p-2.5">
+                <p className="text-slate-400">Eligibility Accuracy</p>
+                <p className="font-semibold text-emerald-300">{benchmark.metrics?.eligibility_decision_accuracy_pct}%</p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900 p-2.5">
+                <p className="text-slate-400">Completion Rate</p>
+                <p className="font-semibold text-blue-300">{benchmark.metrics?.end_to_end_completion_rate_pct}%</p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900 p-2.5">
+                <p className="text-slate-400">Avg Auto Duration</p>
+                <p className="font-semibold text-white">{benchmark.metrics?.avg_automated_execution_ms} ms</p>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              {benchmark.metrics?.manual_baseline_duration_note}
+            </p>
           </div>
         )}
       </section>

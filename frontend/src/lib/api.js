@@ -351,3 +351,10 @@ export async function verifyAuditChainApi() {
   });
   return handleJsonResponse(response);
 }
+
+export async function fetchBenchmarkResults() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/security/benchmark`, {
+    headers: authHeaders(),
+  });
+  return handleJsonResponse(response);
+}

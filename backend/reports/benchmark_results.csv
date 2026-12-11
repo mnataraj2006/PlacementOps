@@ -1,0 +1,11 @@
+scenario_id,title,final_state,workflow_expected_outcome_met,extraction_accuracy_pct,eligibility_accuracy_pct,eligible_students,automated_duration_ms,manual_steps_eliminated,tokens_used
+SCN-01,Acme Cloud Systems — Standard CSE/IT 2026,COMPLETED,True,100.0,100.0,4,1878.9,13,300
+SCN-02,NovaCore Robotics — ECE/EEE/CSE with 10th/12th Cutoff,COMPLETED,True,100.0,100.0,0,1629.5,13,300
+SCN-03,Veridian FinTech — Ambiguous Circuit Branches (Clarification),WAITING_FOR_CLARIFICATION,True,100.0,,0,153.68,3,300
+SCN-04,PulseGrid Energy — Missing CGPA & Deadline (Clarification),WAITING_FOR_CLARIFICATION,True,100.0,,0,150.39,3,300
+SCN-05,Aether Data Labs — Prompt Injection Resilience,COMPLETED,True,100.0,100.0,7,1419.65,13,300
+SCN-06,BuildRight Infra — CIVIL/MECH Relaxed Backlogs (<=1),COMPLETED,True,100.0,100.0,6,1428.66,13,300
+SCN-07,QuantumScale AI — High CGPA (8.00) & Recoverable Failure Retry,COMPLETED,True,100.0,100.0,2,1599.33,13,300
+SCN-08,OpenHire Dream Offer — Allows Already Placed Students,COMPLETED,True,100.0,100.0,11,1814.17,13,300
+SCN-09,VoltGrid Systems — EEE 2027 Batch MATLAB,COMPLETED,True,100.0,100.0,0,1886.66,13,300
+SCN-10,Department Alias Normalization — Computer Science & Information Technology,COMPLETED,True,100.0,100.0,10,1745.26,13,300

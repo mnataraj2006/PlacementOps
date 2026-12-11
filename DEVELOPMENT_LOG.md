@@ -119,3 +119,14 @@
   - Headless browser testing at `http://localhost:5173` against live FastAPI + seeded 100-student DB verified: invalid login HTTP 401 error state, valid Placement Officer login, live Overview metrics (`100` students, `82` unplaced, avg CGPA `7.68`), all 14 authenticated sidebar routes, zero console errors, zero unexpected failed requests, and desktop (`1280x800`) layout.
   - Fixed 2 mobile (`375x812`) responsive defects discovered during browser testing (`Layout.jsx` header truncation and `SystemStatusCard.jsx` flex-wrap).
   - Final `npm run build` verified cleanly after fixes.
+
+## Phase 11: Comprehensive Testing & Measurable Evaluation
+- **Date:** 2026-12-11
+- **Implemented:**
+  - 10 synthetic benchmark scenarios (`app/data/benchmark_scenarios.py`) and repeatable benchmark script (`scripts/run_benchmark.py`) exporting `backend/reports/benchmark_results.json` and `benchmark_results.csv`.
+  - `GET /api/v1/security/benchmark` endpoint and Evidence Dashboard integration in `PerformanceEvidencePage.jsx`.
+  - Comprehensive evaluation tests (`tests/test_comprehensive_eval.py`) and `TEST_REPORT.md`.
+- **Verification Results:**
+  - `run_benchmark.py`: 10/10 scenarios passed (`100.0%` extraction field accuracy, `100.0%` eligibility accuracy across 100 students/drive, `100.0%` retry recovery, `0` duplicate external actions, `1370.62 ms` average automated duration, `13` manual steps eliminated per completed drive).
+  - `pytest -v`: `46 passed, 1 skipped in 120.97s` (`test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+  - `npm run build`: Built cleanly in `14.18s`.
