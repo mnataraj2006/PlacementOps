@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from app.core.security import UserRole, require_roles
 from app.db.session import get_db
 from app.schemas.eligibility import (
     DriveRequirementsUpdate,
@@ -18,7 +19,10 @@ router = APIRouter(prefix="/eligibility", tags=["eligibility"])
 
 
 @router.get("/drives", response_model=list[DriveSummaryOut])
-def list_recruitment_drives(db: Session = Depends(get_db)) -> list[DriveSummaryOut]:
+def list_recruitment_drives(
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
+    db: Session = Depends(get_db),
+) -> list[DriveSummaryOut]:
     """List recruitment drives available for eligibility evaluation."""
     return EligibilityService(db).list_drives()
 
@@ -27,6 +31,7 @@ def list_recruitment_drives(db: Session = Depends(get_db)) -> list[DriveSummaryO
 def evaluate_drive_eligibility(
     drive_id: int,
     preview_only: bool = Query(default=False, description="When true, evaluates without persisting"),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> EligibilityEvaluationSummary:
     """Evaluate all students deterministically for a recruitment drive."""
@@ -40,6 +45,7 @@ def evaluate_drive_eligibility(
 def get_drive_eligibility_results(
     drive_id: int,
     decision: str | None = Query(default=None, description="Filter by ELIGIBLE, NOT_ELIGIBLE, or NEEDS_REVIEW"),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> EligibilityEvaluationSummary:
     """Retrieve persisted eligibility results and exclusion breakdowns for a drive."""
@@ -53,6 +59,7 @@ def get_drive_eligibility_results(
 def update_drive_requirements(
     drive_id: int,
     payload: DriveRequirementsUpdate,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> EligibilityEvaluationSummary:
     """Update drive eligibility requirements, bump version, and re-evaluate."""
@@ -63,7 +70,11 @@ def update_drive_requirements(
 
 
 @router.get("/drives/{drive_id}/export-csv")
-def export_eligibility_csv(drive_id: int, db: Session = Depends(get_db)) -> StreamingResponse:
+def export_eligibility_csv(
+    drive_id: int,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
     """Download eligibility results for a drive as a CSV file."""
     try:
         csv_text, filename = EligibilityService(db).export_results_csv(drive_id)

@@ -17,6 +17,7 @@ from app.core.security import UserRole, require_roles
 from app.db.session import get_db
 from app.models.agent import AgentRun, ApprovalRequest
 from app.models.user import AuditLog
+from app.services.audit_service import record_audit_event
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
 
@@ -42,6 +43,7 @@ def _approval_to_out(a: ApprovalRequest) -> ApprovalRequestOut:
 def list_approvals(
     status_filter: str | None = Query(default=None, description="Filter by status (pending, approved, rejected, etc.)"),
     limit: int = Query(default=50, ge=1, le=200),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> list[ApprovalRequestOut]:
     """List approval requests newest-first for the Approval Center."""
@@ -55,6 +57,7 @@ def list_approvals(
 @router.get("/audit-history", response_model=list[dict])
 def get_approval_audit_history(
     limit: int = Query(default=50, ge=1, le=200),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     """Return approval-related audit log entries newest-first."""
@@ -117,22 +120,21 @@ async def decide_approval(
     approval.reviewer_notes = payload.notes
     approval.reviewed_at = now_utc
 
-    db.add(
-        AuditLog(
-            actor_type=f"user:{token_payload.get('sub', 'officer')}",
-            action=f"approval_{payload.decision}",
-            entity_type="approval_request",
-            entity_id=str(approval.id),
-            details={
-                "run_id": approval.run_id,
-                "drive_id": approval.drive_id,
-                "decision": payload.decision,
-                "notes": payload.notes,
-                "payload_hash": approval.payload_hash,
-            },
-        )
+    record_audit_event(
+        db,
+        actor_type=f"user:{token_payload.get('sub', 'officer')}",
+        action=f"approval_{payload.decision}",
+        entity_type="approval_request",
+        entity_id=str(approval.id),
+        details={
+            "run_id": approval.run_id,
+            "drive_id": approval.drive_id,
+            "decision": payload.decision,
+            "notes": payload.notes,
+            "payload_hash": approval.payload_hash,
+        },
+        commit=True,
     )
-    db.commit()
 
     run = db.scalar(select(AgentRun).where(AgentRun.id == approval.run_id))
     if run is None:

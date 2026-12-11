@@ -5,6 +5,7 @@ import { EligibilityPanel } from "./components/EligibilityPanel";
 import { IntegrationsPanel } from "./components/IntegrationsPanel";
 import { Layout } from "./components/Layout";
 import { MemoryAndJobsPanel } from "./components/MemoryAndJobsPanel";
+import { SecurityDashboardPanel } from "./components/SecurityDashboardPanel";
 import { SystemStatusCard } from "./components/SystemStatusCard";
 import { fetchHealthStatus } from "./lib/api";
 
@@ -61,6 +62,8 @@ export default function App() {
         <IntegrationsPanel />
       ) : activeTab === "memory" ? (
         <MemoryAndJobsPanel />
+      ) : activeTab === "security" ? (
+        <SecurityDashboardPanel />
       ) : (
         <div className="space-y-6">
           <SystemStatusCard

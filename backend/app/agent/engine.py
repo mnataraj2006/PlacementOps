@@ -29,6 +29,7 @@ from app.models.agent import (
     ToolExecutionLog,
 )
 from app.models.recruitment import RecruitmentDrive
+from app.services.audit_service import record_audit_event
 
 
 def _sanitize_for_log(payload: dict[str, Any]) -> dict[str, Any]:
@@ -344,6 +345,15 @@ class AgentEngine:
                 next_task.error_message = str(exc)
                 run.status = WorkflowState.FAILED.value
                 run.error_message = str(exc)
+                record_audit_event(
+                    self.db,
+                    actor_type="agent_engine",
+                    action="tool_call_blocked",
+                    entity_type="security_policy",
+                    entity_id=run.run_uuid,
+                    details={"tool_name": tool_name, "reason": str(exc)},
+                    commit=False,
+                )
                 self.db.commit()
                 return run
 
@@ -418,6 +428,15 @@ class AgentEngine:
                 next_task.error_message = str(exc)
                 run.status = WorkflowState.FAILED.value
                 run.error_message = str(exc)
+                record_audit_event(
+                    self.db,
+                    actor_type="agent_engine",
+                    action="tool_call_blocked",
+                    entity_type="security_policy",
+                    entity_id=run.run_uuid,
+                    details={"tool_name": tool_name, "reason": str(exc)},
+                    commit=False,
+                )
                 self.db.commit()
                 return run
 

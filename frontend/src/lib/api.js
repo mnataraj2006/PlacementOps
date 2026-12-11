@@ -142,3 +142,17 @@ export async function getRegistrationSummary(driveId) {
   const response = await fetch(`${API_BASE_URL}/api/v1/registrations/drives/${driveId}/summary`);
   return handleJsonResponse(response);
 }
+
+export async function fetchSecurityEvents(token) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/security/events`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return handleJsonResponse(response);
+}
+
+export async function verifyAuditChainApi(token) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/security/audit-verify`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return handleJsonResponse(response);
+}

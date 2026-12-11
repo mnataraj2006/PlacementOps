@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import UserRole, require_roles
 from app.core.timezone import ensure_utc, format_ist
 from app.db.session import get_db
 from app.models.agent import ScheduledJob
@@ -13,7 +14,10 @@ router = APIRouter(prefix="/worker", tags=["worker"])
 
 
 @router.get("/jobs")
-def list_scheduled_jobs(db: Session = Depends(get_db)) -> list[dict]:
+def list_scheduled_jobs(
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.AUDITOR)),
+    db: Session = Depends(get_db),
+) -> list[dict]:
     """List persistent background jobs with UTC and Asia/Kolkata timestamps."""
     jobs = db.scalars(select(ScheduledJob).order_by(ScheduledJob.id.desc())).all()
     return [
@@ -36,6 +40,9 @@ def list_scheduled_jobs(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.post("/tick")
-async def trigger_worker_tick(db: Session = Depends(get_db)) -> dict:
+async def trigger_worker_tick(
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
+    db: Session = Depends(get_db),
+) -> dict:
     """Execute one durable background worker cycle on demand."""
     return await run_worker_tick(db)

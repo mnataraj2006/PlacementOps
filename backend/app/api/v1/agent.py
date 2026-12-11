@@ -18,6 +18,7 @@ from app.agent.schemas import (
     ToolExecutionLogOut,
 )
 from app.agent.states import WorkflowState
+from app.core.security import UserRole, require_roles
 from app.db.session import get_db
 from app.models.agent import AgentRun, AgentTask, ApprovalRequest, ToolExecutionLog
 from app.models.ingestion import IngestedDocument
@@ -113,6 +114,7 @@ def _build_run_detail(db: Session, run: AgentRun) -> AgentRunDetailOut:
 @router.post("/runs", response_model=AgentRunDetailOut)
 async def start_agent_run(
     payload: AgentRunCreate,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Start an autonomous recruitment workflow run."""
@@ -130,6 +132,7 @@ async def start_agent_run(
 def list_agent_runs(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> list[AgentRunSummaryOut]:
     """List autonomous agent runs newest-first."""
@@ -156,6 +159,7 @@ def list_agent_runs(
 @router.get("/runs/{run_uuid}", response_model=AgentRunDetailOut)
 def get_agent_run_detail(
     run_uuid: str,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Inspect a run's state, tasks, approval requests, and tool execution traces."""
@@ -172,6 +176,7 @@ def get_agent_run_detail(
 async def approve_or_reject_run(
     run_uuid: str,
     payload: ApprovalActionRequest,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Record placement officer approval/rejection and optionally resume the workflow."""
@@ -209,6 +214,7 @@ async def approve_or_reject_run(
 @router.post("/runs/{run_uuid}/resume", response_model=AgentRunDetailOut)
 async def resume_agent_run(
     run_uuid: str,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Resume a paused or interrupted workflow run from persisted state."""
@@ -223,6 +229,7 @@ async def resume_agent_run(
 @router.post("/runs/{run_uuid}/cancel", response_model=AgentRunDetailOut)
 def cancel_agent_run(
     run_uuid: str,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Cancel an active or paused workflow run."""
@@ -242,6 +249,7 @@ def cancel_agent_run(
 async def submit_clarification_and_resume(
     run_uuid: str,
     payload: ClarificationSubmitRequest,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> AgentRunDetailOut:
     """Apply clarification answers to the document and resume the paused AgentRun."""

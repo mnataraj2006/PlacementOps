@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.core.security import UserRole, create_access_token
 from app.db.seed import seed_database
 from app.db.session import get_db
 from app.main import app
@@ -136,7 +137,8 @@ def test_repeated_execution_versioning_and_csv_export(elig_db) -> None:
             pass
 
     app.dependency_overrides[get_db] = _override_db
-    with TestClient(app) as client:
+    token = create_access_token("officer@campus.edu", UserRole.PLACEMENT_OFFICER)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         r1 = client.post(f"/api/v1/eligibility/drives/{drive.id}/evaluate")
         assert r1.status_code == 200
         d1 = r1.json()

@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.security import UserRole, require_roles
 from app.db.session import get_db
 from app.services.registration_service import RegistrationService
 
@@ -12,6 +13,7 @@ router = APIRouter(prefix="/registrations", tags=["registrations"])
 @router.post("/drives/{drive_id}/invite")
 def invite_eligible_students(
     drive_id: int,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> dict:
     """Generate signed, expiring registration links for eligible students."""
@@ -38,6 +40,7 @@ def confirm_registration(
 @router.get("/drives/{drive_id}/summary")
 def get_registration_summary(
     drive_id: int,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> dict:
     """Return invited, registered, pending counts, deadline (UTC & IST), and reminder status."""

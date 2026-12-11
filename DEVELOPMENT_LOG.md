@@ -96,3 +96,15 @@
 - **Verification Results:**
   - `pytest -v`: `40 passed, 1 skipped in 49.02s` (added 6 tests proving workflow continuation without open frontend, stale run restart recovery, duplicate reminder prevention, expired job handling, saved preference application in subsequent runs, and signed registration links + IST formatting; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
   - `npm run build` (`frontend/`): Built cleanly in 5.37s.
+
+## Phase 9: Security Implementation & Adversarial Testing
+- **Date:** 2026-12-11
+- **Implemented:**
+  - Added `STUDENT` and `AUDITOR` RBAC roles (`app/core/security.py`), JWT login/me endpoints (`app/api/v1/auth.py`), and least-privilege `require_roles(...)` guards across all protected routes (`students`, `eligibility`, `agent`, `approvals`, `registrations`, `worker`).
+  - Added HTTP security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) in `app/main.py`.
+  - Implemented tamper-evident SHA-256 hash-chained `AuditLog` (`prev_hash`, `record_hash`) with sensitive-field redaction (`app/services/audit_service.py`) + Alembic migration `58156e7a73c7`.
+  - Recorded `tool_call_blocked` security events in `AgentEngine` whenever unauthorized tools, malformed arguments, or approval bypasses are blocked at the tool boundary.
+  - Added Security Event Dashboard API (`/api/v1/security/events`, `/audit-verify`), React `SecurityDashboardPanel`, and `docs/SECURITY.md` (with honest assessment of remaining limitations).
+- **Verification Results:**
+  - `pytest -v`: `44 passed, 1 skipped in 53.82s` (added 4 adversarial test suites covering prompt injection exfiltration blocked at tool boundary, unauthorized data export & role escalation, malformed tool arguments & approval bypass, secret redaction, duplicate email prevention, and tamper-evident audit chain detection; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+  - `npm run build` (`frontend/`): Built cleanly in 5.44s.

@@ -5,6 +5,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.security import UserRole, require_roles
 from app.db.session import get_db
 from app.schemas.student import (
     CSVImportResponse,
@@ -28,6 +29,7 @@ def list_students(
     skill: str | None = Query(default=None, description="Filter by skill name"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
     db: Session = Depends(get_db),
 ) -> StudentListResponse:
     """List, search, and filter student records."""
@@ -47,13 +49,20 @@ def list_students(
 
 
 @router.get("/stats", response_model=StudentStatsResponse)
-def get_student_statistics(db: Session = Depends(get_db)) -> StudentStatsResponse:
+def get_student_statistics(
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
+    db: Session = Depends(get_db),
+) -> StudentStatsResponse:
     """Return aggregated student statistics across departments and batches."""
     return StudentService(db).get_statistics()
 
 
 @router.get("/{student_id}", response_model=StudentOut)
-def get_student_detail(student_id: int, db: Session = Depends(get_db)) -> StudentOut:
+def get_student_detail(
+    student_id: int,
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER, UserRole.COORDINATOR, UserRole.AUDITOR)),
+    db: Session = Depends(get_db),
+) -> StudentOut:
     """Retrieve full details for a single student by ID."""
     student = StudentService(db).get_student(student_id)
     if student is None:
@@ -67,6 +76,7 @@ def get_student_detail(student_id: int, db: Session = Depends(get_db)) -> Studen
 @router.post("/import-csv", response_model=CSVImportResponse)
 async def import_students_csv(
     file: UploadFile = File(...),
+    _: dict = Depends(require_roles(UserRole.PLACEMENT_OFFICER)),
     db: Session = Depends(get_db),
 ) -> CSVImportResponse:
     """Validate and upsert student records from an uploaded CSV file."""

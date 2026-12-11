@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.security import UserRole, create_access_token
 from app.db.session import get_db
 from app.db.seed import seed_database
 from app.main import app
@@ -64,7 +65,8 @@ def seeded_client(db_session):
             pass
 
     app.dependency_overrides[get_db] = _override_get_db
-    with TestClient(app) as test_client:
+    token = create_access_token("officer@campus.edu", UserRole.PLACEMENT_OFFICER)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
         yield test_client, session
     app.dependency_overrides.clear()
 

@@ -15,6 +15,7 @@ from app.agent.registry import RecoverableToolError, ToolContext, ToolDefinition
 from app.agent.schemas import AgentPlan, PlannedStep, SearchStudentDatabaseInput, SearchStudentDatabaseOutput
 from app.agent.states import WorkflowState
 from app.agent.tools import build_default_tool_registry
+from app.core.security import UserRole, create_access_token
 from app.db.seed import seed_database
 from app.db.session import get_db
 from app.main import app
@@ -88,7 +89,8 @@ async def test_1_successful_autonomous_planning_and_execution(agent_db) -> None:
             pass
 
     app.dependency_overrides[get_db] = _override_db
-    with TestClient(app) as client:
+    token = create_access_token("officer@campus.edu", UserRole.PLACEMENT_OFFICER)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         start_res = client.post(
             "/api/v1/agent/runs",
             json={

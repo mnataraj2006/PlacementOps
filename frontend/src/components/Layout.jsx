@@ -5,6 +5,7 @@ import {
   FileCheck2,
   FileText,
   Plug,
+  Shield,
   Users,
 } from "lucide-react";
 
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: true },
   { id: "integrations", label: "Integrations", icon: Plug, enabled: true },
   { id: "memory", label: "Memory & Worker", icon: ClipboardList, enabled: true },
+  { id: "security", label: "Security & Audit", icon: Shield, enabled: true },
   { id: "reports", label: "Audit Reports", icon: FileCheck2, enabled: false },
 ];
 

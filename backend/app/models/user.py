@@ -39,3 +39,5 @@ class AuditLog(TimestampMixin, Base):
     entity_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    prev_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    record_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)

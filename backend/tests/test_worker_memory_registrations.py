@@ -223,7 +223,8 @@ async def test_6_signed_registration_links_and_ist_formatting(worker_db) -> None
             pass
 
     app.dependency_overrides[get_db] = _override_db
-    with TestClient(app) as client:
+    token = create_access_token("officer@campus.edu", UserRole.PLACEMENT_OFFICER)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         inv_res = client.post(f"/api/v1/registrations/drives/{run.drive_id}/invite")
         assert inv_res.status_code == 200
         invites = inv_res.json()["invites"]

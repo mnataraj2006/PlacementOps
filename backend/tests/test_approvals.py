@@ -268,8 +268,10 @@ async def test_clarification_pause_and_resume(approval_env) -> None:
     run = await engine.start_run(goal="Clarification test", document_id=incomplete_doc.id)
     assert run.status == WorkflowState.WAITING_FOR_CLARIFICATION.value
 
+    officer_token = create_access_token("officer@campus.edu", UserRole.PLACEMENT_OFFICER)
     res = client.post(
         f"/api/v1/agent/runs/{run.run_uuid}/clarify",
+        headers={"Authorization": f"Bearer {officer_token}"},
         json={
             "answers": {
                 "graduation_batch": [2026],

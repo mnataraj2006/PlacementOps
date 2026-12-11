@@ -19,6 +19,8 @@ class UserRole(str, Enum):
 
     PLACEMENT_OFFICER = "placement_officer"
     COORDINATOR = "coordinator"
+    STUDENT = "student"
+    AUDITOR = "auditor"
     VIEWER = "viewer"
 
 
