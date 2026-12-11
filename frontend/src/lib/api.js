@@ -1,10 +1,48 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
 
+async function handleJsonResponse(response) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.detail || `Request failed with status ${response.status}`);
+  }
+  return data;
+}
+
 export async function fetchHealthStatus(signal) {
   const response = await fetch(`${API_BASE_URL}/api/v1/health`, { signal });
-  if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`);
-  }
-  return response.json();
+  return handleJsonResponse(response);
+}
+
+export async function ingestPastedEmail(payload) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/paste`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJsonResponse(response);
+}
+
+export async function ingestPdfDocument(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/upload-pdf`, {
+    method: "POST",
+    body: formData,
+  });
+  return handleJsonResponse(response);
+}
+
+export async function ingestFromGmail(payload) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/gmail`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJsonResponse(response);
+}
+
+export async function listIngestedDocuments(limit = 10) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/documents?limit=${limit}`);
+  return handleJsonResponse(response);
 }

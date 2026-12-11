@@ -1,0 +1,1 @@
+"""Recruitment document ingestion package."""

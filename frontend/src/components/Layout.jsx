@@ -1,14 +1,22 @@
-import { Bot, CheckCircle2, ClipboardList, FileCheck2, Users } from "lucide-react";
+import {
+  Bot,
+  CheckCircle2,
+  ClipboardList,
+  FileCheck2,
+  FileText,
+  Users,
+} from "lucide-react";
 
 const NAV_ITEMS = [
-  { label: "System Overview", icon: Bot, active: true },
-  { label: "Workflow Runs", icon: ClipboardList, active: false },
-  { label: "Approval Queue", icon: CheckCircle2, active: false },
-  { label: "Eligible Students", icon: Users, active: false },
-  { label: "Audit Reports", icon: FileCheck2, active: false },
+  { id: "overview", label: "System Overview", icon: Bot, enabled: true },
+  { id: "ingestion", label: "Document Ingestion", icon: FileText, enabled: true },
+  { id: "runs", label: "Workflow Runs", icon: ClipboardList, enabled: false },
+  { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: false },
+  { id: "students", label: "Eligible Students", icon: Users, enabled: false },
+  { id: "reports", label: "Audit Reports", icon: FileCheck2, enabled: false },
 ];
 
-export function Layout({ children }) {
+export function Layout({ activeTab, onSelectTab, children }) {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex">
       <aside className="w-64 border-r border-slate-800 bg-slate-900/60 hidden md:flex flex-col">
@@ -26,20 +34,28 @@ export function Layout({ children }) {
           </div>
         </div>
         <nav className="flex-1 p-3 space-y-1">
-          {NAV_ITEMS.map(({ label, icon: Icon, active }) => (
-            <div
-              key={label}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm ${
-                active
-                  ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 font-medium"
-                  : "text-slate-400 opacity-60 cursor-not-allowed"
-              }`}
-              title={active ? label : "Scheduled for upcoming phase"}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{label}</span>
-            </div>
-          ))}
+          {NAV_ITEMS.map(({ id, label, icon: Icon, enabled }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={!enabled}
+                onClick={() => enabled && onSelectTab(id)}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition ${
+                  active
+                    ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 font-medium"
+                    : enabled
+                    ? "text-slate-300 hover:bg-slate-800/70"
+                    : "text-slate-500 opacity-60 cursor-not-allowed"
+                }`}
+                title={enabled ? label : "Scheduled for upcoming phase"}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </nav>
         <div className="p-4 border-t border-slate-800 text-xs text-slate-500">
           Vlinder Hackathon • Track 1: Autopilot
@@ -52,7 +68,7 @@ export function Layout({ children }) {
             Autonomous Campus Recruitment Workflow Agent
           </span>
           <span className="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-            Phase 1: Foundation
+            Phase 3: Ingestion & AI Extraction
           </span>
         </header>
         <main className="flex-1 p-6 max-w-6xl w-full mx-auto">{children}</main>

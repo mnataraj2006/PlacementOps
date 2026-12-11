@@ -26,3 +26,16 @@
   - `pytest -v`: `7 passed in 12.04s` (health, JWT/bcrypt, LLM provider, 15-table schema, seed idempotency + edge cases, student search/filter/stats/detail, CSV import validation).
   - `alembic upgrade head` + double-run `python -m app.db.seed` (verified against SQLite `verify_mig.db`): first run `created_students: 100, updated_students: 0`; second run `created_students: 0, updated_students: 100`.
   - Note: Live `MySQL80` migration execution requires local `.env` MySQL credentials to be configured.
+
+## Phase 3: Recruitment Document Ingestion & AI Extraction
+- **Date:** 2026-12-11
+- **Implemented:**
+  - `IngestedDocument` model (`ingested_documents`) + Alembic migration `f20d7e4ecdd6_add_ingested_documents_table.py`.
+  - Three ingestion pathways: pasted email (`POST /api/v1/ingestion/paste`), PDF upload via PyMuPDF (`POST /api/v1/ingestion/upload-pdf`), and authorized Gmail interface (`POST /api/v1/ingestion/gmail`).
+  - `GeminiProvider` structured JSON extraction with bounded retries, timeouts, token/latency tracking, and untrusted-document prompt-injection delimiters.
+  - Epistemic distinction (`explicit_requirements`, `optional_preferences`, `missing_information`, `ambiguous_conditions`), field-level evidence (`excerpt`, `page_number`), SHA-256 duplicate detection, IST-to-UTC date normalization, and deterministic clarification request generation.
+  - 5 synthetic recruitment documents (`app/data/synthetic_docs.py`).
+  - React UI (`DocumentIngestionPanel`, `ExtractionReviewCard`) for email pasting, PDF uploading, Gmail fetching, and reviewing extracted requirements, evidence, and clarifications.
+- **Verification Results:**
+  - `pytest -v`: `13 passed, 1 skipped` (`test_real_gemini_extraction` skipped because `GEMINI_API_KEY` is not set in `.env`).
+  - `npm run build` (`frontend/`): Built cleanly in 8.61s.

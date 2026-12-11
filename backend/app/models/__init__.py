@@ -10,6 +10,7 @@ from app.models.agent import (
     ScheduledJob,
     ToolExecutionLog,
 )
+from app.models.ingestion import IngestedDocument
 from app.models.recruitment import (
     Company,
     EligibilityResult,
@@ -36,4 +37,5 @@ __all__ = [
     "ScheduledJob",
     "ToolExecutionLog",
     "AgentMemory",
+    "IngestedDocument",
 ]
