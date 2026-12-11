@@ -52,6 +52,24 @@ class Settings(BaseSettings):
     SCHEDULER_ENABLED: bool = True
     DEADLINE_CHECK_INTERVAL_MINUTES: int = 15
 
+    # External Integrations (TEST_MODE | LIVE_DEMO_MODE)
+    INTEGRATION_MODE: str = "TEST_MODE"
+    GOOGLE_OAUTH_TOKEN_FILE: str = ""
+    GOOGLE_SHEETS_SPREADSHEET_ID: str = ""
+    GOOGLE_CALENDAR_ID: str = "primary"
+    LIVE_RECIPIENT_ALLOWLIST: str = ""
+    INTEGRATION_TIMEOUT_SECONDS: int = 15
+    INTEGRATION_MAX_RETRIES: int = 2
+
+    @property
+    def live_recipient_allowlist_set(self) -> set[str]:
+        """Return normalized set of allowlisted test recipient emails for LIVE_DEMO_MODE."""
+        return {
+            addr.strip().lower()
+            for addr in self.LIVE_RECIPIENT_ALLOWLIST.split(",")
+            if addr.strip()
+        }
+
     @field_validator("CORS_ORIGINS")
     @classmethod
     def normalize_cors(cls, value: str) -> str:

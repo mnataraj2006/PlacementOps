@@ -95,3 +95,8 @@ export async function decideApproval(approvalId, payload, bearerToken) {
   });
   return handleJsonResponse(response);
 }
+
+export async function fetchIntegrationsStatus() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/integrations/status`);
+  return handleJsonResponse(response);
+}

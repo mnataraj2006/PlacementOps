@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApprovalCenterPanel } from "./components/ApprovalCenterPanel";
 import { DocumentIngestionPanel } from "./components/DocumentIngestionPanel";
 import { EligibilityPanel } from "./components/EligibilityPanel";
+import { IntegrationsPanel } from "./components/IntegrationsPanel";
 import { Layout } from "./components/Layout";
 import { SystemStatusCard } from "./components/SystemStatusCard";
 import { fetchHealthStatus } from "./lib/api";
@@ -55,6 +56,8 @@ export default function App() {
         <EligibilityPanel />
       ) : activeTab === "approvals" ? (
         <ApprovalCenterPanel />
+      ) : activeTab === "integrations" ? (
+        <IntegrationsPanel />
       ) : (
         <div className="space-y-6">
           <SystemStatusCard

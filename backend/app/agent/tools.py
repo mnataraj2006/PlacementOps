@@ -9,7 +9,7 @@ import uuid
 
 from sqlalchemy import select
 
-from app.agent.registry import ToolContext, ToolDefinition, ToolRegistry
+from app.agent.registry import RecoverableToolError, ToolContext, ToolDefinition, ToolRegistry
 from app.agent.schemas import (
     CreateCalendarEventInput,
     CreateCalendarEventOutput,
@@ -47,6 +47,10 @@ from app.models.ingestion import IngestedDocument
 from app.models.recruitment import Company, EligibilityResult, RecruitmentDrive
 from app.models.student import Student
 from app.services.eligibility.service import EligibilityService
+from app.services.integrations.base import IntegrationError
+from app.services.integrations.calendar_adapter import CalendarAdapter
+from app.services.integrations.gmail_adapter import GmailAdapter
+from app.services.integrations.sheets_adapter import SheetsAdapter
 
 
 async def tool_extract_recruitment_details(
@@ -364,7 +368,7 @@ async def tool_request_human_approval(
 async def tool_send_approved_email(
     ctx: ToolContext, args: SendApprovedEmailInput
 ) -> SendApprovedEmailOutput:
-    """Send emails ONLY to approved test recipients (never synthetic student addresses)."""
+    """Send emails ONLY to approved test recipients via GmailAdapter."""
     approved_req = ctx.db.scalar(
         select(ApprovalRequest).where(
             ApprovalRequest.run_id == ctx.run_id,
@@ -374,8 +378,11 @@ async def tool_send_approved_email(
     if approved_req is None:
         raise PermissionError("Cannot send emails without an approved ApprovalRequest.")
 
+    drive = ctx.db.scalar(
+        select(RecruitmentDrive).where(RecruitmentDrive.id == args.drive_id)
+    )
     recipients = args.test_recipients or ctx.input_payload.get("test_recipients") or []
-    dry_run = os.getenv("EMAIL_DRY_RUN", "true").lower() != "false"
+    adapter = GmailAdapter()
 
     drafts = ctx.db.scalars(
         select(Notification).where(
@@ -383,52 +390,114 @@ async def tool_send_approved_email(
             Notification.run_id == ctx.run_id,
         )
     ).all()
+
+    sent_recipients: list[str] = []
+    any_simulated = adapter.mode.value == "TEST_MODE"
+
+    for recipient in recipients:
+        idem_key = f"run-{ctx.run_uuid}-drive-{args.drive_id}-{recipient.lower()}"
+        try:
+            res = await adapter.send_notification(
+                recipient=recipient,
+                subject=f"[PlacementOps] {drive.title if drive else 'Recruitment Drive'}",
+                body=f"Approved recruitment notification for drive {args.drive_id}.",
+                idempotency_key=idem_key,
+            )
+            sent_recipients.append(res.recipient)
+            any_simulated = any_simulated or res.simulated
+        except IntegrationError as exc:
+            if exc.retryable:
+                raise RecoverableToolError(str(exc)) from exc
+            raise
+
     now_utc = datetime.now(timezone.utc)
     for notif in drafts:
-        notif.status = "dry_run_sent" if dry_run else "sent"
-        notif.is_dry_run = dry_run
+        notif.status = "dry_run_sent" if any_simulated else "sent"
+        notif.is_dry_run = any_simulated
         notif.sent_at = now_utc
 
     return SendApprovedEmailOutput(
         drive_id=args.drive_id,
-        sent_count=len(recipients) if recipients else len(drafts),
-        dry_run=dry_run,
-        recipients=list(recipients),
+        sent_count=len(sent_recipients) if sent_recipients else len(drafts),
+        dry_run=any_simulated,
+        recipients=sent_recipients,
     )
 
 
 async def tool_update_google_sheet(
     ctx: ToolContext, args: UpdateGoogleSheetInput
 ) -> UpdateGoogleSheetOutput:
-    """Update recruitment drive tracking in Google Sheets (or dry-run tracker if unconfigured)."""
+    """Update recruitment drive tracking in Google Sheets via SheetsAdapter."""
     drive = ctx.db.scalar(
         select(RecruitmentDrive).where(RecruitmentDrive.id == args.drive_id)
     )
     if drive is None:
         raise ValueError(f"RecruitmentDrive {args.drive_id} not found.")
 
-    sheet_id = os.getenv("GOOGLE_SHEETS_SPREADSHEET_ID", "").strip()
-    mode = "google_sheets" if sheet_id else "dry_run"
-    row_id = f"sheet-row-{drive.id}-{uuid.uuid4().hex[:6]}"
-    drive.google_sheet_row_id = row_id
-    return UpdateGoogleSheetOutput(drive_id=drive.id, sheet_row_id=row_id, mode=mode)
+    elig_count = len(
+        ctx.db.scalars(
+            select(EligibilityResult).where(
+                EligibilityResult.drive_id == drive.id,
+                EligibilityResult.decision == "ELIGIBLE",
+            )
+        ).all()
+    )
+    adapter = SheetsAdapter()
+    try:
+        res = await adapter.upsert_drive_summary(
+            drive_code=drive.drive_code,
+            row_values=[
+                drive.drive_code,
+                drive.title,
+                drive.job_role,
+                str(drive.min_cgpa),
+                elig_count,
+                drive.status,
+            ],
+            existing_row_id=drive.google_sheet_row_id,
+        )
+    except IntegrationError as exc:
+        if exc.retryable:
+            raise RecoverableToolError(str(exc)) from exc
+        raise
+
+    drive.google_sheet_row_id = res.sheet_row_id
+    return UpdateGoogleSheetOutput(drive_id=drive.id, sheet_row_id=res.sheet_row_id, mode=res.mode)
 
 
 async def tool_create_calendar_event(
     ctx: ToolContext, args: CreateCalendarEventInput
 ) -> CreateCalendarEventOutput:
-    """Create recruitment calendar event (or dry-run event ID if unconfigured)."""
+    """Create recruitment calendar event via CalendarAdapter."""
     drive = ctx.db.scalar(
         select(RecruitmentDrive).where(RecruitmentDrive.id == args.drive_id)
     )
     if drive is None:
         raise ValueError(f"RecruitmentDrive {args.drive_id} not found.")
 
-    cal_id = os.getenv("GOOGLE_CALENDAR_ID", "").strip()
-    mode = "google_calendar" if (cal_id and os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE")) else "dry_run"
-    event_id = f"cal-evt-{drive.id}-{uuid.uuid4().hex[:6]}"
-    drive.calendar_event_id = event_id
-    return CreateCalendarEventOutput(drive_id=drive.id, calendar_event_id=event_id, mode=mode)
+    start_dt = drive.drive_date or drive.registration_deadline or (
+        datetime.now(timezone.utc) + timedelta(days=7)
+    )
+    end_dt = start_dt + timedelta(hours=2)
+    adapter = CalendarAdapter()
+    try:
+        res = await adapter.create_or_update_event(
+            event_key=drive.drive_code,
+            summary=f"Campus Drive: {drive.title}",
+            start_iso=start_dt.isoformat(),
+            end_iso=end_dt.isoformat(),
+            description=f"Role: {drive.job_role} | Min CGPA: {drive.min_cgpa}",
+            existing_event_id=drive.calendar_event_id,
+        )
+    except IntegrationError as exc:
+        if exc.retryable:
+            raise RecoverableToolError(str(exc)) from exc
+        raise
+
+    drive.calendar_event_id = res.calendar_event_id
+    return CreateCalendarEventOutput(
+        drive_id=drive.id, calendar_event_id=res.calendar_event_id, mode=res.mode
+    )
 
 
 async def tool_schedule_deadline_reminder(

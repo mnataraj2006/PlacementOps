@@ -71,3 +71,16 @@
 - **Verification Results:**
   - `pytest -v`: `29 passed, 1 skipped in 36.34s` (added 6 approval/clarification tests covering unauthorized/coordinator RBAC rejection, double approval, expired approval, changed payload invalidation, rejection cancellation, restart recovery without restarting completed steps, and clarification resume; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
   - `npm run build` (`frontend/`): Built cleanly in 5.48s.
+
+## Phase 7: Real External Integrations (Gmail, Google Sheets, Google Calendar)
+- **Date:** 2026-12-11
+- **Implemented:**
+  - Explicit `TEST_MODE` vs `LIVE_DEMO_MODE` separation in `app/core/config.py` and `.env.example`, plus `LIVE_RECIPIENT_ALLOWLIST` enforcement.
+  - Resilient adapter layer (`app/services/integrations/base.py`, `gmail_adapter.py`, `sheets_adapter.py`, `calendar_adapter.py`) with explicit timeouts, error classification (`AUTH_ERROR`, `RATE_LIMIT`, `TRANSIENT`, `VALIDATION_ERROR`, `CONFIG_ERROR`), bounded retries, pre-retry provider verification, and duplicate-send/row/event prevention.
+  - Connected all 3 adapters into the approved agent tool registry (`send_approved_email`, `update_google_sheet`, `create_calendar_event`).
+  - Added sanitized `GET /api/v1/integrations/status` endpoint and React `IntegrationsPanel` UI.
+  - Added Google Cloud Console & OAuth consent setup guide (`docs/GOOGLE_INTEGRATIONS_SETUP.md`).
+- **Verification Results:**
+  - `pytest -v`: `34 passed, 1 skipped in 37.20s` (added 5 integration tests covering `TEST_MODE` simulation flags, `LIVE_DEMO_MODE` allowlist/credential blocks, 429 pre-retry duplicate prevention, Sheets/Calendar duplicate prevention with `httpx.MockTransport`, and sanitized status endpoint; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+  - `npm run build` (`frontend/`): Built cleanly in 5.39s.
+  - **Blocked by missing credentials:** Live `LIVE_DEMO_MODE` execution against Google APIs is blocked until `GOOGLE_OAUTH_TOKEN_FILE`, `GOOGLE_SHEETS_SPREADSHEET_ID`, and `LIVE_RECIPIENT_ALLOWLIST` are configured in `.env`.
