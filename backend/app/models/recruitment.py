@@ -52,7 +52,11 @@ class RecruitmentDrive(TimestampMixin, Base):
     job_role: Mapped[str] = mapped_column(String(150), nullable=False)
     package_lpa: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     min_cgpa: Mapped[Decimal] = mapped_column(Numeric(4, 2), default=Decimal("0.00"), nullable=False)
+    min_class_10_percentage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    min_class_12_percentage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     max_backlogs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    allow_already_placed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    requirement_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     allowed_departments: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     eligible_graduation_years: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     required_skills: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
@@ -88,7 +92,10 @@ class EligibilityResult(TimestampMixin, Base):
         Integer, ForeignKey("agent_runs.id", ondelete="SET NULL"), index=True, nullable=True
     )
     is_eligible: Mapped[bool] = mapped_column(Boolean, index=True, nullable=False)
+    decision: Mapped[str] = mapped_column(String(32), default="NOT_ELIGIBLE", index=True, nullable=False)
+    requirement_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     reasons: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    rule_outcomes: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

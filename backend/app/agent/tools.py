@@ -44,6 +44,7 @@ from app.models.agent import (
 from app.models.ingestion import IngestedDocument
 from app.models.recruitment import Company, EligibilityResult, RecruitmentDrive
 from app.models.student import Student
+from app.services.eligibility.service import EligibilityService
 
 
 async def tool_extract_recruitment_details(
@@ -123,6 +124,16 @@ async def tool_validate_recruitment_details(
             title=f"{company_name} - {job_role}",
             job_role=job_role,
             min_cgpa=Decimal(str(data.get("min_cgpa") or "0.00")),
+            min_class_10_percentage=(
+                Decimal(str(data["min_class_10_percentage"]))
+                if data.get("min_class_10_percentage") is not None
+                else None
+            ),
+            min_class_12_percentage=(
+                Decimal(str(data["min_class_12_percentage"]))
+                if data.get("min_class_12_percentage") is not None
+                else None
+            ),
             max_backlogs=int(data.get("allowed_active_backlogs") or 0),
             allowed_departments=data.get("eligible_departments") or [],
             eligible_graduation_years=data.get("graduation_batch") or [],
@@ -170,69 +181,18 @@ async def tool_search_student_database(
 async def tool_evaluate_student_eligibility(
     ctx: ToolContext, args: EvaluateEligibilityInput
 ) -> EvaluateEligibilityOutput:
-    """Apply deterministic eligibility rules against all candidate students."""
-    drive = ctx.db.scalar(
-        select(RecruitmentDrive).where(RecruitmentDrive.id == args.drive_id)
+    """Apply deterministic eligibility rules via EligibilityService."""
+    summary = EligibilityService(ctx.db).evaluate_drive(
+        args.drive_id,
+        run_id=ctx.run_id,
+        persist=True,
     )
-    if drive is None:
-        raise ValueError(f"RecruitmentDrive {args.drive_id} not found.")
-
-    students = list(ctx.db.scalars(select(Student).order_by(Student.id.asc())).all())
-    allowed_depts = {d.upper() for d in (drive.allowed_departments or [])}
-    allowed_years = set(drive.eligible_graduation_years or [])
-    now_utc = datetime.now(timezone.utc)
-
-    eligible_ids: list[int] = []
-    ineligible_count = 0
-
-    for student in students:
-        reasons: list[str] = []
-        if student.placement_status != "unplaced":
-            reasons.append(f"placement_status={student.placement_status}")
-        if allowed_depts and student.department.upper() not in allowed_depts:
-            reasons.append(f"department {student.department} not in {sorted(allowed_depts)}")
-        if allowed_years and student.graduation_year not in allowed_years:
-            reasons.append(f"graduation_year {student.graduation_year} not in {sorted(allowed_years)}")
-        if student.cgpa < drive.min_cgpa:
-            reasons.append(f"cgpa {student.cgpa} < min_cgpa {drive.min_cgpa}")
-        if student.active_backlogs > drive.max_backlogs:
-            reasons.append(f"active_backlogs {student.active_backlogs} > max {drive.max_backlogs}")
-
-        is_eligible = len(reasons) == 0
-        if is_eligible:
-            eligible_ids.append(student.id)
-            reasons = ["All deterministic criteria satisfied"]
-        else:
-            ineligible_count += 1
-
-        existing = ctx.db.scalar(
-            select(EligibilityResult).where(
-                EligibilityResult.drive_id == drive.id,
-                EligibilityResult.student_id == student.id,
-            )
-        )
-        if existing is None:
-            ctx.db.add(
-                EligibilityResult(
-                    drive_id=drive.id,
-                    student_id=student.id,
-                    run_id=ctx.run_id,
-                    is_eligible=is_eligible,
-                    reasons=reasons,
-                    evaluated_at=now_utc,
-                )
-            )
-        else:
-            existing.run_id = ctx.run_id
-            existing.is_eligible = is_eligible
-            existing.reasons = reasons
-            existing.evaluated_at = now_utc
-
+    eligible_ids = [item.student_id for item in summary.items if item.decision == "ELIGIBLE"]
     return EvaluateEligibilityOutput(
-        drive_id=drive.id,
-        total_evaluated=len(students),
-        eligible_count=len(eligible_ids),
-        ineligible_count=ineligible_count,
+        drive_id=args.drive_id,
+        total_evaluated=summary.total_evaluated,
+        eligible_count=summary.eligible_count,
+        ineligible_count=summary.not_eligible_count + summary.needs_review_count,
         eligible_student_ids=eligible_ids,
     )
 

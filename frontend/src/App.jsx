@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { DocumentIngestionPanel } from "./components/DocumentIngestionPanel";
+import { EligibilityPanel } from "./components/EligibilityPanel";
 import { Layout } from "./components/Layout";
 import { SystemStatusCard } from "./components/SystemStatusCard";
 import { fetchHealthStatus } from "./lib/api";
@@ -49,6 +50,8 @@ export default function App() {
     <Layout activeTab={activeTab} onSelectTab={setActiveTab}>
       {activeTab === "ingestion" ? (
         <DocumentIngestionPanel />
+      ) : activeTab === "eligibility" ? (
+        <EligibilityPanel />
       ) : (
         <div className="space-y-6">
           <SystemStatusCard

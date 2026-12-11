@@ -49,3 +49,14 @@
   - Run inspection & control APIs (`/api/v1/agent/runs`, `/runs/{run_uuid}`, `/approve`, `/resume`, `/cancel`).
 - **Verification Results:**
   - `pytest -v`: `19 passed, 1 skipped in 18.43s` (all 6 agent integration tests passed: full execution + approval/resume, recoverable failure replanning, approval pause, simulated process restart resume, unauthorized/unapproved tool rejection, and max step limit enforcement; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+
+## Phase 5: Deterministic Student Eligibility Engine
+- **Date:** 2026-12-11
+- **Implemented:**
+  - Extended `RecruitmentDrive` and `EligibilityResult` with `min_class_10_percentage`, `min_class_12_percentage`, `allow_already_placed`, `requirement_version`, `decision` (`ELIGIBLE`, `NOT_ELIGIBLE`, `NEEDS_REVIEW`), and `rule_outcomes` + Alembic migration `9f8ceaf9c525`.
+  - Pure deterministic `evaluate_student_against_drive` rules in `app/services/eligibility/rules.py` covering department aliases, graduation batch, min CGPA, Class 10/12 percentages, active backlogs, explicit required skills (ignoring optional skills), and placement restrictions.
+  - `EligibilityService` & API endpoints (`/api/v1/eligibility/drives`, `/evaluate`, `/results`, `/requirements`, `/export-csv`), integrated into `evaluate_student_eligibility` agent tool.
+  - React `EligibilityPanel` UI for drive evaluation, decision filtering, rule-based reasons, and CSV export.
+- **Verification Results:**
+  - `pytest -v`: `23 passed, 1 skipped in 25.51s` (added 4 eligibility tests covering boundaries, missing data `NEEDS_REVIEW`, department aliases + optional skill exclusion, requirement versioning, LLM override resistance, and CSV export).
+  - `npm run build` (`frontend/`): Built cleanly in 5.35s.

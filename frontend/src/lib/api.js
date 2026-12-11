@@ -46,3 +46,28 @@ export async function listIngestedDocuments(limit = 10) {
   const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/documents?limit=${limit}`);
   return handleJsonResponse(response);
 }
+
+export async function listDrives() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/eligibility/drives`);
+  return handleJsonResponse(response);
+}
+
+export async function evaluateDrive(driveId, previewOnly = false) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/eligibility/drives/${driveId}/evaluate?preview_only=${previewOnly}`,
+    { method: "POST" }
+  );
+  return handleJsonResponse(response);
+}
+
+export async function getDriveEligibilityResults(driveId, decision = "") {
+  const qs = decision ? `?decision=${encodeURIComponent(decision)}` : "";
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/eligibility/drives/${driveId}/results${qs}`
+  );
+  return handleJsonResponse(response);
+}
+
+export function getEligibilityCsvUrl(driveId) {
+  return `${API_BASE_URL}/api/v1/eligibility/drives/${driveId}/export-csv`;
+}

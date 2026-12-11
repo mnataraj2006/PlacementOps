@@ -10,9 +10,9 @@ import {
 const NAV_ITEMS = [
   { id: "overview", label: "System Overview", icon: Bot, enabled: true },
   { id: "ingestion", label: "Document Ingestion", icon: FileText, enabled: true },
+  { id: "eligibility", label: "Eligibility Engine", icon: Users, enabled: true },
   { id: "runs", label: "Workflow Runs", icon: ClipboardList, enabled: false },
   { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: false },
-  { id: "students", label: "Eligible Students", icon: Users, enabled: false },
   { id: "reports", label: "Audit Reports", icon: FileCheck2, enabled: false },
 ];
 
