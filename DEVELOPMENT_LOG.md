@@ -60,3 +60,14 @@
 - **Verification Results:**
   - `pytest -v`: `23 passed, 1 skipped in 25.51s` (added 4 eligibility tests covering boundaries, missing data `NEEDS_REVIEW`, department aliases + optional skill exclusion, requirement versioning, LLM override resistance, and CSV export).
   - `npm run build` (`frontend/`): Built cleanly in 5.35s.
+
+## Phase 6: Human-in-the-Loop Approval & Clarification System
+- **Date:** 2026-12-11
+- **Implemented:**
+  - Extended `ApprovalRequest` with `payload_hash`, `requirement_version`, and `expires_at` + Alembic migration `dd2d7e50d672`.
+  - Enforced approval gating on all external tools (`send_approved_email`, `update_google_sheet`, `create_calendar_event`, `schedule_deadline_reminder`) in `AgentEngine` with SHA-256 payload/recipient/version binding and expiration validation.
+  - Added Approval Center APIs (`/api/v1/approvals`, `/audit-history`, `/{approval_id}/decide` with `PLACEMENT_OFFICER` RBAC, double-approval `409` protection, `approved`/`rejected`/`modifications_requested`/`cancelled` decisions, and `AuditLog` persistence) plus `POST /api/v1/agent/runs/{run_uuid}/clarify` for clarification resumption.
+  - Built React `ApprovalCenterPanel` UI with action previews, RBAC token input, decision controls, and audit history.
+- **Verification Results:**
+  - `pytest -v`: `29 passed, 1 skipped in 36.34s` (added 6 approval/clarification tests covering unauthorized/coordinator RBAC rejection, double approval, expired approval, changed payload invalidation, rejection cancellation, restart recovery without restarting completed steps, and clarification resume; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+  - `npm run build` (`frontend/`): Built cleanly in 5.48s.

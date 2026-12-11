@@ -189,7 +189,7 @@ class AgentRunCreate(BaseModel):
 class ApprovalActionRequest(BaseModel):
     """Placement officer decision on a pending approval request."""
 
-    decision: Literal["approved", "rejected"]
+    decision: Literal["approved", "rejected", "modifications_requested", "cancelled"]
     notes: str | None = Field(default=None, max_length=500)
     auto_resume: bool = True
 
@@ -232,8 +232,13 @@ class ToolExecutionLogOut(BaseModel):
 
 class ApprovalRequestOut(BaseModel):
     id: int
+    run_id: int
+    drive_id: int
     action_type: str
     status: str
+    payload_hash: str | None = None
+    requirement_version: int = 1
+    expires_at: datetime | None = None
     payload_preview: dict[str, Any] | None = None
     reviewer_notes: str | None = None
     reviewed_at: datetime | None = None

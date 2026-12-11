@@ -2,6 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import hashlib
+import json
 import os
 import uuid
 
@@ -260,27 +262,97 @@ async def tool_generate_notification_drafts(
     )
 
 
+PROPOSED_EXTERNAL_ACTIONS = [
+    "send_approved_email",
+    "update_google_sheet",
+    "create_calendar_event",
+    "schedule_deadline_reminder",
+]
+
+
+def compute_approval_payload_hash(
+    *,
+    drive_id: int,
+    requirement_version: int,
+    recipients: list[str],
+    proposed_actions: list[str] | None = None,
+) -> str:
+    """Compute canonical SHA-256 hash binding approval to exact payload, recipients, and version."""
+    canonical = json.dumps(
+        {
+            "drive_id": drive_id,
+            "requirement_version": requirement_version,
+            "recipients": sorted(recipients),
+            "proposed_actions": sorted(proposed_actions or PROPOSED_EXTERNAL_ACTIONS),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 async def tool_request_human_approval(
     ctx: ToolContext, args: RequestHumanApprovalInput
 ) -> RequestHumanApprovalOutput:
-    """Create a pending human-in-the-loop ApprovalRequest."""
-    draft_count = len(
-        ctx.db.scalars(
-            select(Notification).where(
-                Notification.drive_id == args.drive_id,
-                Notification.run_id == ctx.run_id,
-            )
-        ).all()
+    """Create a pending human-in-the-loop ApprovalRequest with full action preview and hash binding."""
+    drive = ctx.db.scalar(
+        select(RecruitmentDrive).where(RecruitmentDrive.id == args.drive_id)
+    )
+    if drive is None:
+        raise ValueError(f"RecruitmentDrive {args.drive_id} not found.")
+
+    elig_rows = ctx.db.scalars(
+        select(EligibilityResult).where(EligibilityResult.drive_id == drive.id)
+    ).all()
+    elig_summary = {
+        "eligible_count": sum(1 for r in elig_rows if r.decision == "ELIGIBLE"),
+        "not_eligible_count": sum(1 for r in elig_rows if r.decision == "NOT_ELIGIBLE"),
+        "needs_review_count": sum(1 for r in elig_rows if r.decision == "NEEDS_REVIEW"),
+    }
+
+    drafts = ctx.db.scalars(
+        select(Notification).where(
+            Notification.drive_id == args.drive_id,
+            Notification.run_id == ctx.run_id,
+        )
+    ).all()
+    sample_notif = (
+        {"subject": drafts[0].subject, "body_preview": drafts[0].body[:300]}
+        if drafts
+        else {"subject": f"Campus Placement Opportunity: {drive.title}", "body_preview": "No eligible drafts."}
+    )
+    recipients = list(ctx.input_payload.get("test_recipients") or [])
+    payload_hash = compute_approval_payload_hash(
+        drive_id=drive.id,
+        requirement_version=drive.requirement_version,
+        recipients=recipients,
     )
 
     approval = ApprovalRequest(
         run_id=ctx.run_id,
         drive_id=args.drive_id,
         action_type=args.action_type,
+        payload_hash=payload_hash,
+        requirement_version=drive.requirement_version,
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
         payload_preview={
             "summary": args.summary,
-            "draft_notification_count": draft_count,
-            "test_recipients": ctx.input_payload.get("test_recipients", []),
+            "recruitment_details": {
+                "drive_code": drive.drive_code,
+                "title": drive.title,
+                "job_role": drive.job_role,
+                "min_cgpa": str(drive.min_cgpa),
+                "max_backlogs": drive.max_backlogs,
+                "allowed_departments": drive.allowed_departments or [],
+                "requirement_version": drive.requirement_version,
+            },
+            "proposed_actions": PROPOSED_EXTERNAL_ACTIONS,
+            "recipient_list": recipients,
+            "notification_content": sample_notif,
+            "draft_notification_count": len(drafts),
+            "data_being_shared": "Recruitment drive summary, eligible counts, and test recipient notification payload.",
+            "destination": "Approved SMTP Test Recipients, Google Sheets, Google Calendar, APScheduler",
+            "eligibility_summary": elig_summary,
+            "reason_approval_required": "Outbound communications and external workspace updates require explicit placement officer approval.",
         },
         status="pending",
     )
@@ -595,7 +667,8 @@ def build_default_tool_registry() -> ToolRegistry:
             input_schema=UpdateGoogleSheetInput,
             output_schema=UpdateGoogleSheetOutput,
             handler=tool_update_google_sheet,
-            required_prior_tools=("validate_recruitment_details",),
+            requires_approval=True,
+            required_prior_tools=("validate_recruitment_details", "request_human_approval"),
         )
     )
     registry.register(
@@ -605,7 +678,8 @@ def build_default_tool_registry() -> ToolRegistry:
             input_schema=CreateCalendarEventInput,
             output_schema=CreateCalendarEventOutput,
             handler=tool_create_calendar_event,
-            required_prior_tools=("validate_recruitment_details",),
+            requires_approval=True,
+            required_prior_tools=("validate_recruitment_details", "request_human_approval"),
         )
     )
     registry.register(
@@ -615,7 +689,8 @@ def build_default_tool_registry() -> ToolRegistry:
             input_schema=ScheduleDeadlineReminderInput,
             output_schema=ScheduleDeadlineReminderOutput,
             handler=tool_schedule_deadline_reminder,
-            required_prior_tools=("validate_recruitment_details",),
+            requires_approval=True,
+            required_prior_tools=("validate_recruitment_details", "request_human_approval"),
         )
     )
     registry.register(

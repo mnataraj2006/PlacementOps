@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ApprovalCenterPanel } from "./components/ApprovalCenterPanel";
 import { DocumentIngestionPanel } from "./components/DocumentIngestionPanel";
 import { EligibilityPanel } from "./components/EligibilityPanel";
 import { Layout } from "./components/Layout";
@@ -52,6 +53,8 @@ export default function App() {
         <DocumentIngestionPanel />
       ) : activeTab === "eligibility" ? (
         <EligibilityPanel />
+      ) : activeTab === "approvals" ? (
+        <ApprovalCenterPanel />
       ) : (
         <div className="space-y-6">
           <SystemStatusCard

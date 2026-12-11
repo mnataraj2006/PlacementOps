@@ -71,3 +71,27 @@ export async function getDriveEligibilityResults(driveId, decision = "") {
 export function getEligibilityCsvUrl(driveId) {
   return `${API_BASE_URL}/api/v1/eligibility/drives/${driveId}/export-csv`;
 }
+
+export async function listApprovals(statusFilter = "") {
+  const qs = statusFilter ? `?status_filter=${encodeURIComponent(statusFilter)}` : "";
+  const response = await fetch(`${API_BASE_URL}/api/v1/approvals${qs}`);
+  return handleJsonResponse(response);
+}
+
+export async function listApprovalAuditHistory() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/approvals/audit-history`);
+  return handleJsonResponse(response);
+}
+
+export async function decideApproval(approvalId, payload, bearerToken) {
+  const headers = { "Content-Type": "application/json" };
+  if (bearerToken) {
+    headers.Authorization = `Bearer ${bearerToken}`;
+  }
+  const response = await fetch(`${API_BASE_URL}/api/v1/approvals/${approvalId}/decide`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  return handleJsonResponse(response);
+}

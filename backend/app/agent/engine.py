@@ -20,7 +20,7 @@ from app.agent.registry import (
 )
 from app.agent.schemas import AgentPlan, PlannedStep
 from app.agent.states import WorkflowState
-from app.agent.tools import build_default_tool_registry
+from app.agent.tools import build_default_tool_registry, compute_approval_payload_hash
 from app.models.agent import (
     AgentMemory,
     AgentRun,
@@ -28,6 +28,7 @@ from app.models.agent import (
     ApprovalRequest,
     ToolExecutionLog,
 )
+from app.models.recruitment import RecruitmentDrive
 
 
 def _sanitize_for_log(payload: dict[str, Any]) -> dict[str, Any]:
@@ -110,26 +111,19 @@ class AgentEngine:
             return run
 
         if run.status == WorkflowState.WAITING_FOR_APPROVAL.value:
-            rejected = self.db.scalar(
-                select(ApprovalRequest).where(
-                    ApprovalRequest.run_id == run.id,
-                    ApprovalRequest.status == "rejected",
-                )
+            latest_approval = self.db.scalar(
+                select(ApprovalRequest)
+                .where(ApprovalRequest.run_id == run.id)
+                .order_by(ApprovalRequest.id.desc())
             )
-            if rejected is not None:
+            if latest_approval is not None and latest_approval.status in {"rejected", "cancelled"}:
                 run.status = WorkflowState.CANCELLED.value
-                run.error_message = "Approval request was rejected by placement officer."
+                run.error_message = f"Approval request was {latest_approval.status} by placement officer."
                 run.completed_at = datetime.now(timezone.utc)
                 self.db.commit()
                 return run
 
-            approved = self.db.scalar(
-                select(ApprovalRequest).where(
-                    ApprovalRequest.run_id == run.id,
-                    ApprovalRequest.status == "approved",
-                )
-            )
-            if approved is None:
+            if latest_approval is None or latest_approval.status != "approved":
                 return run
 
         max_steps = int((run.input_payload or {}).get("max_steps", 20))
@@ -221,24 +215,57 @@ class AgentEngine:
 
                 # 3. Code-enforced human approval gate (cannot be bypassed by LLM)
                 if tool_def.requires_approval:
-                    approved = self.db.scalar(
-                        select(ApprovalRequest).where(
-                            ApprovalRequest.run_id == run.id,
-                            ApprovalRequest.status == "approved",
-                        )
+                    latest_approval = self.db.scalar(
+                        select(ApprovalRequest)
+                        .where(ApprovalRequest.run_id == run.id)
+                        .order_by(ApprovalRequest.id.desc())
                     )
-                    if approved is None:
-                        pending = self.db.scalar(
-                            select(ApprovalRequest).where(
-                                ApprovalRequest.run_id == run.id,
-                                ApprovalRequest.status == "pending",
+                    if latest_approval is not None and latest_approval.status == "approved":
+                        # Check expiration
+                        now_utc = datetime.now(timezone.utc)
+                        if latest_approval.expires_at is not None:
+                            exp = latest_approval.expires_at
+                            if exp.tzinfo is None:
+                                exp = exp.replace(tzinfo=timezone.utc)
+                            if exp < now_utc:
+                                latest_approval.status = "expired"
+                                self.db.commit()
+                                raise UnauthorizedToolError(
+                                    "Approval has expired; a new approval request is required."
+                                )
+
+                        # Check payload & requirement version binding
+                        drive = (
+                            self.db.scalar(
+                                select(RecruitmentDrive).where(RecruitmentDrive.id == run.drive_id)
                             )
+                            if run.drive_id
+                            else None
                         )
-                        if pending is not None:
-                            next_task.status = "pending"
-                            run.status = WorkflowState.WAITING_FOR_APPROVAL.value
-                            self.db.commit()
-                            return run
+                        if drive is not None and latest_approval.payload_hash:
+                            current_hash = compute_approval_payload_hash(
+                                drive_id=drive.id,
+                                requirement_version=drive.requirement_version,
+                                recipients=list((run.input_payload or {}).get("test_recipients") or []),
+                            )
+                            if (
+                                latest_approval.payload_hash != current_hash
+                                or latest_approval.requirement_version != drive.requirement_version
+                            ):
+                                latest_approval.status = "invalidated"
+                                self.db.commit()
+                                raise UnauthorizedToolError(
+                                    "Approval invalidated because action payload, recipients, or requirements changed."
+                                )
+                    elif latest_approval is not None and latest_approval.status in {
+                        "pending",
+                        "modifications_requested",
+                    }:
+                        next_task.status = "pending"
+                        run.status = WorkflowState.WAITING_FOR_APPROVAL.value
+                        self.db.commit()
+                        return run
+                    else:
                         raise UnauthorizedToolError(
                             f"Tool '{tool_name}' requires an approved ApprovalRequest."
                         )

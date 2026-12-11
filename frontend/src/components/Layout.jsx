@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { id: "ingestion", label: "Document Ingestion", icon: FileText, enabled: true },
   { id: "eligibility", label: "Eligibility Engine", icon: Users, enabled: true },
   { id: "runs", label: "Workflow Runs", icon: ClipboardList, enabled: false },
-  { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: false },
+  { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: true },
   { id: "reports", label: "Audit Reports", icon: FileCheck2, enabled: false },
 ];
 

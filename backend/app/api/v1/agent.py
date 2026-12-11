@@ -14,11 +14,15 @@ from app.agent.schemas import (
     AgentTaskOut,
     ApprovalActionRequest,
     ApprovalRequestOut,
+    ClarificationSubmitRequest,
     ToolExecutionLogOut,
 )
 from app.agent.states import WorkflowState
 from app.db.session import get_db
 from app.models.agent import AgentRun, AgentTask, ApprovalRequest, ToolExecutionLog
+from app.models.ingestion import IngestedDocument
+from app.services.ingestion.normalizer import build_clarification_questions
+from app.schemas.ingestion import ExtractedRecruitmentData
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -89,8 +93,13 @@ def _build_run_detail(db: Session, run: AgentRun) -> AgentRunDetailOut:
         approvals=[
             ApprovalRequestOut(
                 id=a.id,
+                run_id=a.run_id,
+                drive_id=a.drive_id,
                 action_type=a.action_type,
                 status=a.status,
+                payload_hash=a.payload_hash,
+                requirement_version=a.requirement_version,
+                expires_at=a.expires_at,
                 payload_preview=a.payload_preview,
                 reviewer_notes=a.reviewer_notes,
                 reviewed_at=a.reviewed_at,
@@ -226,4 +235,65 @@ def cancel_agent_run(
     run.status = WorkflowState.CANCELLED.value
     run.completed_at = datetime.now(timezone.utc)
     db.commit()
+    return _build_run_detail(db, run)
+
+
+@router.post("/runs/{run_uuid}/clarify", response_model=AgentRunDetailOut)
+async def submit_clarification_and_resume(
+    run_uuid: str,
+    payload: ClarificationSubmitRequest,
+    db: Session = Depends(get_db),
+) -> AgentRunDetailOut:
+    """Apply clarification answers to the document and resume the paused AgentRun."""
+    run = db.scalar(select(AgentRun).where(AgentRun.run_uuid == run_uuid))
+    if run is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"AgentRun '{run_uuid}' not found.",
+        )
+    if run.status != WorkflowState.WAITING_FOR_CLARIFICATION.value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Run is in state '{run.status}', not WAITING_FOR_CLARIFICATION.",
+        )
+
+    doc_id = (run.input_payload or {}).get("document_id")
+    doc = db.scalar(select(IngestedDocument).where(IngestedDocument.id == doc_id))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Associated IngestedDocument not found.")
+
+    updated_data = dict(doc.extracted_data or {})
+    updated_data.update(payload.answers)
+    # Remove answered fields from missing_information & clear resolved ambiguities if provided
+    missing = [m for m in updated_data.get("missing_information", []) if m not in payload.answers]
+    updated_data["missing_information"] = missing
+    if "ambiguous_conditions" in payload.answers:
+        updated_data["ambiguous_conditions"] = payload.answers["ambiguous_conditions"]
+    else:
+        updated_data["ambiguous_conditions"] = []
+
+    validated = ExtractedRecruitmentData.model_validate(updated_data)
+    remaining_questions = build_clarification_questions(validated)
+
+    doc.extracted_data = validated.model_dump()
+    doc.clarification_questions = remaining_questions
+    doc.clarification_required = len(remaining_questions) > 0
+    doc.status = "needs_clarification" if doc.clarification_required else "extracted"
+
+    # Reset validate_recruitment_details task to pending so it re-validates without restarting step 1
+    val_task = db.scalar(
+        select(AgentTask).where(
+            AgentTask.run_id == run.id,
+            AgentTask.task_name == "validate_recruitment_details",
+        )
+    )
+    if val_task is not None:
+        val_task.status = "pending"
+
+    db.commit()
+
+    if payload.auto_resume and not doc.clarification_required:
+        engine = AgentEngine(db=db)
+        run = await engine.resume_run(run_uuid)
+
     return _build_run_detail(db, run)
