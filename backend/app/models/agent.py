@@ -143,6 +143,13 @@ class ScheduledJob(TimestampMixin, Base):
         DateTime(timezone=True), index=True, nullable=True
     )
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    locked_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), index=True, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="active", index=True, nullable=False)
     payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
@@ -170,7 +177,7 @@ class ToolExecutionLog(TimestampMixin, Base):
 
 
 class AgentMemory(TimestampMixin, Base):
-    """Persistent key-value working memory for resumable agent workflows."""
+    """Persistent key-value working & long-term memory for resumable, preference-aware workflows."""
 
     __tablename__ = "agent_memory"
     __table_args__ = (
@@ -178,6 +185,7 @@ class AgentMemory(TimestampMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_sub: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
     run_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("agent_runs.id", ondelete="CASCADE"), index=True, nullable=True
     )

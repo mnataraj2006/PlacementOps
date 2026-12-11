@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { id: "eligibility", label: "Eligibility Engine", icon: Users, enabled: true },
   { id: "approvals", label: "Approval Queue", icon: CheckCircle2, enabled: true },
   { id: "integrations", label: "Integrations", icon: Plug, enabled: true },
-  { id: "runs", label: "Workflow Runs", icon: ClipboardList, enabled: false },
+  { id: "memory", label: "Memory & Worker", icon: ClipboardList, enabled: true },
   { id: "reports", label: "Audit Reports", icon: FileCheck2, enabled: false },
 ];
 

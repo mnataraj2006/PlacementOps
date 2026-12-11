@@ -4,6 +4,7 @@ import { DocumentIngestionPanel } from "./components/DocumentIngestionPanel";
 import { EligibilityPanel } from "./components/EligibilityPanel";
 import { IntegrationsPanel } from "./components/IntegrationsPanel";
 import { Layout } from "./components/Layout";
+import { MemoryAndJobsPanel } from "./components/MemoryAndJobsPanel";
 import { SystemStatusCard } from "./components/SystemStatusCard";
 import { fetchHealthStatus } from "./lib/api";
 
@@ -58,6 +59,8 @@ export default function App() {
         <ApprovalCenterPanel />
       ) : activeTab === "integrations" ? (
         <IntegrationsPanel />
+      ) : activeTab === "memory" ? (
+        <MemoryAndJobsPanel />
       ) : (
         <div className="space-y-6">
           <SystemStatusCard

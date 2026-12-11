@@ -222,6 +222,19 @@ async def tool_generate_notification_drafts(
         .limit(args.limit)
     ).all()
 
+    # Apply saved long-term notification_template preference if configured
+    template_mem = ctx.db.scalar(
+        select(AgentMemory)
+        .where(
+            AgentMemory.memory_type == "notification_template",
+            AgentMemory.run_id.is_(None),
+        )
+        .order_by(AgentMemory.id.desc())
+    )
+    tpl_content = template_mem.content if template_mem else {}
+    subject_prefix = str(tpl_content.get("subject_prefix") or "Campus Placement Opportunity")
+    footer = str(tpl_content.get("footer") or "")
+
     created_ids: list[int] = []
     for elig in eligible_rows:
         student = ctx.db.scalar(select(Student).where(Student.id == elig.student_id))
@@ -239,19 +252,23 @@ async def tool_generate_notification_drafts(
             created_ids.append(existing_notif.id)
             continue
 
+        body_text = (
+            f"Dear {student.full_name} ({student.registration_number}),\n\n"
+            f"You meet the deterministic eligibility criteria (CGPA {student.cgpa}, "
+            f"Department {student.department}) for {drive.title}.\n"
+            f"Registration deadline: {drive.registration_deadline or 'Check portal'}.\n"
+        )
+        if footer:
+            body_text = f"{body_text}\n{footer}\n"
+
         notif = Notification(
             drive_id=drive.id,
             student_id=student.id,
             run_id=ctx.run_id,
             channel="email",
             recipient_email=student.email,
-            subject=f"Campus Placement Opportunity: {drive.title}",
-            body=(
-                f"Dear {student.full_name} ({student.registration_number}),\n\n"
-                f"You meet the deterministic eligibility criteria (CGPA {student.cgpa}, "
-                f"Department {student.department}) for {drive.title}.\n"
-                f"Registration deadline: {drive.registration_deadline or 'Check portal'}.\n"
-            ),
+            subject=f"{subject_prefix}: {drive.title}",
+            body=body_text,
             status="draft",
             is_dry_run=True,
         )

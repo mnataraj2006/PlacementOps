@@ -84,3 +84,15 @@
   - `pytest -v`: `34 passed, 1 skipped in 37.20s` (added 5 integration tests covering `TEST_MODE` simulation flags, `LIVE_DEMO_MODE` allowlist/credential blocks, 429 pre-retry duplicate prevention, Sheets/Calendar duplicate prevention with `httpx.MockTransport`, and sanitized status endpoint; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
   - `npm run build` (`frontend/`): Built cleanly in 5.39s.
   - **Blocked by missing credentials:** Live `LIVE_DEMO_MODE` execution against Google APIs is blocked until `GOOGLE_OAUTH_TOKEN_FILE`, `GOOGLE_SHEETS_SPREADSHEET_ID`, and `LIVE_RECIPIENT_ALLOWLIST` are configured in `.env`.
+
+## Phase 8: Durable Background Worker, Scoped Long-Term Memory & Registration Tracking
+- **Date:** 2026-12-11
+- **Implemented:**
+  - Extended `ScheduledJob` (`locked_by`, `locked_at`, `idempotency_key`, `retry_count`, `max_retries`, `expires_at`, `last_error`) and `AgentMemory` (`user_sub`) + Alembic migration `a224c39e86d8`.
+  - Independent APScheduler background worker (`app/scheduler/worker.py`) with atomic job locking, stale lock/run recovery, expired job handling, idempotent deadline reminders, and `Asia/Kolkata` display helpers (`app/core/timezone.py`).
+  - User-scoped long-term `MemoryService` & API (`/api/v1/memory`) rejecting credentials/PII, with `notification_template` preferences automatically applied in `tool_generate_notification_drafts`.
+  - Signed, expiring JWT registration link module (`app/services/registration_service.py`, `/api/v1/registrations/*`) tracking invited, registered, and pending students.
+  - React `MemoryAndJobsPanel` UI and `/api/v1/worker/*` inspection endpoints.
+- **Verification Results:**
+  - `pytest -v`: `40 passed, 1 skipped in 49.02s` (added 6 tests proving workflow continuation without open frontend, stale run restart recovery, duplicate reminder prevention, expired job handling, saved preference application in subsequent runs, and signed registration links + IST formatting; `test_real_gemini_extraction` skipped without `GEMINI_API_KEY`).
+  - `npm run build` (`frontend/`): Built cleanly in 5.37s.

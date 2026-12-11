@@ -100,3 +100,45 @@ export async function fetchIntegrationsStatus() {
   const response = await fetch(`${API_BASE_URL}/api/v1/integrations/status`);
   return handleJsonResponse(response);
 }
+
+export async function listMemories(token) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/memory`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return handleJsonResponse(response);
+}
+
+export async function upsertMemory(key, payload, token) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/memory/${encodeURIComponent(key)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  return handleJsonResponse(response);
+}
+
+export async function deleteMemory(key, token) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/memory/${encodeURIComponent(key)}`, {
+    method: "DELETE",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return handleJsonResponse(response);
+}
+
+export async function listWorkerJobs() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/worker/jobs`);
+  return handleJsonResponse(response);
+}
+
+export async function triggerWorkerTick() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/worker/tick`, { method: "POST" });
+  return handleJsonResponse(response);
+}
+
+export async function getRegistrationSummary(driveId) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/registrations/drives/${driveId}/summary`);
+  return handleJsonResponse(response);
+}
